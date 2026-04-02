@@ -1,11 +1,12 @@
+import { Toaster } from "@/components/ui/toaster"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { NuqsAdapter } from "nuqs/adapters/react-router/v6"
 import React from "react"
 import ReactDOM from "react-dom/client"
 
 import "../styles/globals.css"
 import { Routes } from "./Routes"
 
-import { Toaster } from "@/components/ui/toaster"
 
 const queryClient = new QueryClient()
 
@@ -17,10 +18,12 @@ async function bootstrap() {
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <Routes />
-        <Toaster />
-      </QueryClientProvider>
+      <NuqsAdapter>
+        <QueryClientProvider client={queryClient}>
+          <Routes />
+          <Toaster />
+        </QueryClientProvider>
+      </NuqsAdapter>
     </React.StrictMode>,
   )
 }
