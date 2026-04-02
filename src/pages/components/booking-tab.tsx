@@ -1,61 +1,50 @@
-import { Tv, Presentation, Video, Volume2, Building2, Users } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateField } from "@/components/date-field"
+import { InputField } from "@/components/input-field"
+import { SelectField } from "@/components/select-field"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { format } from "date-fns"
+import { Tv, Presentation, Video, Volume2 } from "lucide-react"
+import { parseAsIsoDate, useQueryState } from "nuqs"
 
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { InputField } from "@/components/input-field";
-import { SubCard, SubCardContent, SubCardHeader } from "@/components/ui/sub-card";
-import { SelectField } from "@/components/select-field";
-import { DateField } from "@/components/date-field";
-import { RoomSelect } from "./room-select";
+import RoomReservationList from "./room-reservation-list"
+import { RoomSelect } from "./room-select"
 
 export function BookingTab() {
+  const [date, setDate] = useQueryState("date", parseAsIsoDate.withDefault(new Date()))
+
   return (
     <div className="space-y-6">
+      {/* 예약 현황 */}
       <Card>
         <CardHeader>
           <CardTitle>예약 현황</CardTitle>
         </CardHeader>
-        <CardContent>
-          <DateField label="날짜 선택" />
-          <SubCard>
-            <SubCardHeader>회의실 1</SubCardHeader>
-            <SubCardContent>
-              <Badge variant="outline">10:00 - 11:00</Badge>
-              <Badge variant="outline">10:00 - 11:00</Badge>
-            </SubCardContent>
-          </SubCard>
-          <SubCard>
-            <SubCardHeader>회의실 2</SubCardHeader>
-            <SubCardContent>
-              <p className="text-muted-foreground text-sm">예약 없음</p>
-            </SubCardContent>
-          </SubCard>
+        <CardContent className="space-y-4">
+          <DateField label="날짜 선택" value={date} onSelect={(d) => { void setDate(d ?? null) }} />
+          <RoomReservationList date={format(date, "yyyy-MM-dd")} />
         </CardContent>
       </Card>
 
+      {/* 예약 조건 */}
       <Card>
         <CardHeader>
           <CardTitle>예약 조건</CardTitle>
         </CardHeader>
-        <CardContent>
-          <DateField label="날짜" />
+        <CardContent className="space-y-4">
+          <DateField label="날짜" value={date} onSelect={(d) => { void setDate(d ?? null) }} />
           <InputField label="참석 인원" placeholder="1" type="number" min={1} />
-          <SelectField label="시작 시간" options={[]} />
-          <SelectField label="종료 시간" options={[]} />
           <SelectField
             label="선호 층 (선택)"
             options={[
               { label: "전체", value: "all" },
-              { label: "회의실 A", value: "room-1" },
-              { label: "회의실 B", value: "room-2" },
-              { label: "대회의실", value: "room-3" },
-              { label: "소회의실", value: "room-4" },
+              { label: "1층", value: "1" },
+              { label: "2층", value: "2" },
+              { label: "3층", value: "3" },
             ]}
           />
-
           <div className="space-y-2">
             <Label>필요 장비</Label>
             <ToggleGroup type="multiple" variant="outline" spacing={2} size="sm">
@@ -91,5 +80,5 @@ export function BookingTab() {
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }
