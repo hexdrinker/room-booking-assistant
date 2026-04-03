@@ -16,6 +16,15 @@ export const reservationQueries = {
           .json<ReservationResponse[]>()
           .then((list) => list.map(mapToReservation)),
     }),
+  my: () =>
+    queryOptions({
+      queryKey: [...reservationQueries.all(), "my"],
+      queryFn: () =>
+        http
+          .get("my-reservations")
+          .json<ReservationResponse[]>()
+          .then((list) => list.map(mapToReservation)),
+    }),
 }
 
 export type CreateReservationBody = {
@@ -31,5 +40,9 @@ export const reservationMutations = {
   create: () => ({
     mutationFn: (body: CreateReservationBody) =>
       http.post("reservations", { json: body }).json<{ ok: boolean; message?: string }>(),
+  }),
+  cancel: () => ({
+    mutationFn: (id: string) =>
+      http.delete(`reservations/${id}`).json<{ ok: boolean; message?: string }>(),
   }),
 }
