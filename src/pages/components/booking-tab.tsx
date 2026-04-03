@@ -5,21 +5,42 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useToast } from "@/components/ui/use-toast"
 import { reservationQueries } from "@/src/entities/reservation"
 import { roomQueries } from "@/src/entities/room"
 import { SuspenseQueries, SuspenseQuery } from "@suspensive/react-query"
 import { format } from "date-fns"
 import { Tv, Presentation, Video, Volume2 } from "lucide-react"
-import { useMemo } from "react"
+import { useMemo, useState, useTransition } from "react"
 
 import { filterAvailableRooms } from "./filter-available-rooms"
 import RoomReservationList from "./room-reservation-list"
 import { RoomSelect } from "./room-select"
 import { TIME_SLOTS, getEndTimeOptions } from "./time-slots"
 import { useBookingFilters } from "./use-booking-filters"
+import { useCreateReservation } from "./use-create-reservation"
 
 export function BookingTab() {
   const { filter: { date, startTime, endTime, attendees, floor, equipments }, updateFilters } = useBookingFilters()
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
+  const { toast } = useToast()
+  const createReservation = useCreateReservation(date)
+  const [isPending, startTransition] = useTransition()
+
+  const handleBook = () => {
+    if (!selectedRoomId) {
+      toast({ title: "회의실을 선택해주세요", variant: "destructive" })
+      return
+    }
+    if (!startTime || !endTime) {
+      toast({ title: "시작 시간과 종료 시간을 선택해주세요", variant: "destructive" })
+      return
+    }
+    startTransition(async () => {
+      await createReservation({ roomId: selectedRoomId, date: format(date, "yyyy-MM-dd"), start: startTime, end: endTime, attendees: attendees ? Number(attendees) : 1, equipments })
+      setSelectedRoomId(null)
+    })
+  }
 
   const endTimeOptions = useMemo(() => getEndTimeOptions(startTime), [startTime])
 
@@ -134,20 +155,30 @@ export function BookingTab() {
         <CardHeader>
           <CardTitle>예약 가능한 회의실</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <SuspenseQueries queries={[roomQueries.list(), reservationQueries.byDate(format(date, "yyyy-MM-dd"))]}>
             {([{ data: rooms }, { data: reservations }]) => {
               const availableRooms = filterAvailableRooms(rooms, reservations, { attendees, equipments, floor, startTime, endTime })
               return (
                 <div className="space-y-2">
                   {availableRooms.map((room) => (
-                    <RoomSelect key={room.id} name={room.name} floor={room.floor} capacity={room.capacity} equipments={room.equipments} />
+                    <RoomSelect
+                      key={room.id}
+                      name={room.name}
+                      floor={room.floor}
+                      capacity={room.capacity}
+                      equipments={room.equipments}
+                      selected={room.id === selectedRoomId}
+                      onSelect={() => setSelectedRoomId(room.id)}
+                    />
                   ))}
                 </div>
               )
             }}
           </SuspenseQueries>
-          <Button size="lg">예약하기</Button>
+          <Button size="lg" className="w-full" onClick={handleBook} disabled={isPending}>
+            예약하기
+          </Button>
         </CardContent>
       </Card>
     </div>
