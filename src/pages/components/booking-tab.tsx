@@ -5,15 +5,28 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { roomQueries } from "@/src/entities/room"
+import { SuspenseQuery } from "@suspensive/react-query"
 import { format } from "date-fns"
 import { Tv, Presentation, Video, Volume2 } from "lucide-react"
-import { parseAsIsoDate, useQueryState } from "nuqs"
+import { useMemo } from "react"
 
 import RoomReservationList from "./room-reservation-list"
 import { RoomSelect } from "./room-select"
+import { TIME_SLOTS, getEndTimeOptions } from "./time-slots"
+import { useBookingFilters } from "./use-booking-filters"
 
 export function BookingTab() {
-  const [date, setDate] = useQueryState("date", parseAsIsoDate.withDefault(new Date()))
+  const { filter: { date, startTime, endTime, attendees, floor, equipments }, updateFilters } = useBookingFilters()
+
+  const endTimeOptions = useMemo(() => getEndTimeOptions(startTime), [startTime])
+
+  const endTimeError = endTime && startTime && endTime <= startTime
+    ? "종료 시간은 시작 시간보다 늦어야 합니다"
+    : ""
+  const attendeesError = attendees && Number(attendees) < 1
+    ? "참석 인원은 1명 이상이어야 합니다"
+    : ""
 
   return (
     <div className="space-y-6">
@@ -23,7 +36,11 @@ export function BookingTab() {
           <CardTitle>예약 현황</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <DateField label="날짜 선택" value={date} onSelect={(d) => { void setDate(d ?? null) }} />
+          <DateField
+            label="날짜 선택"
+            value={date}
+            onSelect={(d) => { void updateFilters({ date: d ?? null }) }}
+          />
           <RoomReservationList date={format(date, "yyyy-MM-dd")} />
         </CardContent>
       </Card>
@@ -34,20 +51,62 @@ export function BookingTab() {
           <CardTitle>예약 조건</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <DateField label="날짜" value={date} onSelect={(d) => { void setDate(d ?? null) }} />
-          <InputField label="참석 인원" placeholder="1" type="number" min={1} />
-          <SelectField
-            label="선호 층 (선택)"
-            options={[
-              { label: "전체", value: "all" },
-              { label: "1층", value: "1" },
-              { label: "2층", value: "2" },
-              { label: "3층", value: "3" },
-            ]}
+          <DateField
+            label="날짜"
+            value={date}
+            onSelect={(d) => { void updateFilters({ date: d ?? null }) }}
           />
+          <div className="space-y-1">
+            <InputField
+              label="참석 인원"
+              placeholder="1"
+              type="number"
+              min={1}
+              value={attendees}
+              onChange={(e) => { void updateFilters({ attendees: e.target.value }) }}
+            />
+            {attendeesError && <p className="text-destructive text-xs">{attendeesError}</p>}
+          </div>
+          <SelectField
+            label="시작 시간"
+            options={TIME_SLOTS}
+            value={startTime}
+            onValueChange={(v) => { void updateFilters({ startTime: v, endTime: "" }) }}
+          />
+          <div className="space-y-1">
+            <SelectField
+              label="종료 시간"
+              options={endTimeOptions}
+              value={endTime}
+              onValueChange={(v) => { void updateFilters({ endTime: v }) }}
+            />
+            {endTimeError && <p className="text-destructive text-xs">{endTimeError}</p>}
+          </div>
+          <SuspenseQuery {...roomQueries.list()}>
+            {({ data: rooms }) => (
+              <SelectField
+                label="선호 층 (선택)"
+                options={[
+                  { label: "전체", value: "all" },
+                  ...[...new Set(rooms.map((r) => r.floor))]
+                    .sort()
+                    .map((f) => ({ label: `${f}층`, value: String(f) })),
+                ]}
+                value={floor}
+                onValueChange={(v) => { void updateFilters({ floor: v }) }}
+              />
+            )}
+          </SuspenseQuery>
           <div className="space-y-2">
             <Label>필요 장비</Label>
-            <ToggleGroup type="multiple" variant="outline" spacing={2} size="sm">
+            <ToggleGroup
+              type="multiple"
+              variant="outline"
+              spacing={2}
+              size="sm"
+              value={equipments}
+              onValueChange={(v) => { void updateFilters({ equipments: v }) }}
+            >
               <ToggleGroupItem value="tv">
                 <Tv className="h-4 w-4" />
                 TV
