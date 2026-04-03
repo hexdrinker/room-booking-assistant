@@ -1,7 +1,8 @@
-import { BookingTab } from "@/src/pages/components/booking-tab";
-import { MyReservationsTab } from "@/src/pages/components/my-reservations-tab";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PropsWithChildren } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PropsWithChildren } from "react"
+
+import { BookingTab } from "./ui/booking-tab"
+import { MyReservationsTab } from "./ui/my-reservations-tab"
 
 export function RoomBookingPage() {
   return (
@@ -22,9 +23,9 @@ export function RoomBookingPage() {
         </TabsContent>
       </Tabs>
     </>
-  );
+  )
 }
 
 function Title({ children }: PropsWithChildren) {
-  return <h1 className="text-foreground mb-8 text-3xl font-bold">{children}</h1>;
+  return <h1 className="text-foreground mb-8 text-3xl font-bold">{children}</h1>
 }
