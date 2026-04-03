@@ -17,3 +17,19 @@ export const reservationQueries = {
           .then((list) => list.map(mapToReservation)),
     }),
 }
+
+export type CreateReservationBody = {
+  roomId: string
+  date: string
+  start: string
+  end: string
+  attendees: number
+  equipments: string[]
+}
+
+export const reservationMutations = {
+  create: () => ({
+    mutationFn: (body: CreateReservationBody) =>
+      http.post("reservations", { json: body }).json<{ ok: boolean; message?: string }>(),
+  }),
+}
