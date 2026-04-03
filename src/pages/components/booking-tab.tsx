@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { reservationQueries } from "@/src/entities/reservation"
 import { roomQueries } from "@/src/entities/room"
-import { SuspenseQuery } from "@suspensive/react-query"
+import { SuspenseQueries, SuspenseQuery } from "@suspensive/react-query"
 import { format } from "date-fns"
 import { Tv, Presentation, Video, Volume2 } from "lucide-react"
 import { useMemo } from "react"
 
+import { filterAvailableRooms } from "./filter-available-rooms"
 import RoomReservationList from "./room-reservation-list"
 import { RoomSelect } from "./room-select"
 import { TIME_SLOTS, getEndTimeOptions } from "./time-slots"
@@ -133,8 +135,18 @@ export function BookingTab() {
           <CardTitle>예약 가능한 회의실</CardTitle>
         </CardHeader>
         <CardContent>
-          <RoomSelect selected name="회의실 1" floor={1} capacity={4} equipments={["tv", "whiteboard"]} />
-          <RoomSelect name="회의실 2" floor={1} capacity={4} equipments={["tv", "whiteboard"]} />
+          <SuspenseQueries queries={[roomQueries.list(), reservationQueries.byDate(format(date, "yyyy-MM-dd"))]}>
+            {([{ data: rooms }, { data: reservations }]) => {
+              const availableRooms = filterAvailableRooms(rooms, reservations, { attendees, equipments, floor, startTime, endTime })
+              return (
+                <div className="space-y-2">
+                  {availableRooms.map((room) => (
+                    <RoomSelect key={room.id} name={room.name} floor={room.floor} capacity={room.capacity} equipments={room.equipments} />
+                  ))}
+                </div>
+              )
+            }}
+          </SuspenseQueries>
           <Button size="lg">예약하기</Button>
         </CardContent>
       </Card>
