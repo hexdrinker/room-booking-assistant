@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/components/ui/use-toast"
 import { reservationQueries } from "@/src/entities/reservation"
 import { roomQueries } from "@/src/entities/room"
 import { SuspenseQueries, SuspenseQuery } from "@suspensive/react-query"
 import { format } from "date-fns"
 import { Tv, Presentation, Video, Volume2 } from "lucide-react"
-import { useMemo, useState, useTransition } from "react"
+import { Suspense, useMemo, useState, useTransition } from "react"
 
 import RoomReservationList from "./room-reservation-list"
 import { RoomSelect } from "./room-select"
@@ -105,21 +106,23 @@ export function BookingTab() {
             />
             {endTimeError && <p className="text-destructive text-xs">{endTimeError}</p>}
           </div>
-          <SuspenseQuery {...roomQueries.list()}>
-            {({ data: rooms }) => (
-              <SelectField
-                label="선호 층 (선택)"
-                options={[
-                  { label: "전체", value: "all" },
-                  ...[...new Set(rooms.map((r) => r.floor))]
-                    .sort()
-                    .map((f) => ({ label: `${f}층`, value: String(f) })),
-                ]}
-                value={floor}
-                onValueChange={(v) => { void updateFilters({ floor: v }) }}
-              />
-            )}
-          </SuspenseQuery>
+          <Suspense fallback={<Skeleton className="h-10 w-full" />}>
+            <SuspenseQuery {...roomQueries.list()}>
+              {({ data: rooms }) => (
+                <SelectField
+                  label="선호 층 (선택)"
+                  options={[
+                    { label: "전체", value: "all" },
+                    ...[...new Set(rooms.map((r) => r.floor))]
+                      .sort()
+                      .map((f) => ({ label: `${f}층`, value: String(f) })),
+                  ]}
+                  value={floor}
+                  onValueChange={(v) => { void updateFilters({ floor: v }) }}
+                />
+              )}
+            </SuspenseQuery>
+          </Suspense>
           <div className="space-y-2">
             <Label>필요 장비</Label>
             <ToggleGroup
@@ -156,26 +159,28 @@ export function BookingTab() {
           <CardTitle>예약 가능한 회의실</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <SuspenseQueries queries={[roomQueries.list(), reservationQueries.byDate(format(date, "yyyy-MM-dd"))]}>
-            {([{ data: rooms }, { data: reservations }]) => {
-              const availableRooms = filterAvailableRooms(rooms, reservations, { attendees, equipments, floor, startTime, endTime })
-              return (
-                <div className="space-y-2">
-                  {availableRooms.map((room) => (
-                    <RoomSelect
-                      key={room.id}
-                      name={room.name}
-                      floor={room.floor}
-                      capacity={room.capacity}
-                      equipments={room.equipments}
-                      selected={room.id === selectedRoomId}
-                      onSelect={() => setSelectedRoomId(room.id)}
-                    />
-                  ))}
-                </div>
-              )
-            }}
-          </SuspenseQueries>
+          <Suspense fallback={<div className="space-y-2"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div>}>
+            <SuspenseQueries queries={[roomQueries.list(), reservationQueries.byDate(format(date, "yyyy-MM-dd"))]}>
+              {([{ data: rooms }, { data: reservations }]) => {
+                const availableRooms = filterAvailableRooms(rooms, reservations, { attendees, equipments, floor, startTime, endTime })
+                return (
+                  <div className="space-y-2">
+                    {availableRooms.map((room) => (
+                      <RoomSelect
+                        key={room.id}
+                        name={room.name}
+                        floor={room.floor}
+                        capacity={room.capacity}
+                        equipments={room.equipments}
+                        selected={room.id === selectedRoomId}
+                        onSelect={() => setSelectedRoomId(room.id)}
+                      />
+                    ))}
+                  </div>
+                )
+              }}
+            </SuspenseQueries>
+          </Suspense>
           <Button size="lg" className="w-full" onClick={handleBook} disabled={isPending}>
             예약하기
           </Button>
