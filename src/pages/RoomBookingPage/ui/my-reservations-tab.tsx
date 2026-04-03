@@ -5,7 +5,7 @@ import { Calendar } from "lucide-react"
 import { Suspense, useTransition } from "react"
 
 import { ReservationCard } from "./reservation-card"
-import { useCancelReservation } from "./use-cancel-reservation"
+import { useCancelReservation } from "../model/use-cancel-reservation"
 
 export function MyReservationsTab() {
   const cancelReservation = useCancelReservation()

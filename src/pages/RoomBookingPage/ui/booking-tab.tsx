@@ -13,12 +13,12 @@ import { format } from "date-fns"
 import { Tv, Presentation, Video, Volume2 } from "lucide-react"
 import { useMemo, useState, useTransition } from "react"
 
-import { filterAvailableRooms } from "./filter-available-rooms"
 import RoomReservationList from "./room-reservation-list"
 import { RoomSelect } from "./room-select"
-import { TIME_SLOTS, getEndTimeOptions } from "./time-slots"
-import { useBookingFilters } from "./use-booking-filters"
-import { useCreateReservation } from "./use-create-reservation"
+import { filterAvailableRooms } from "../model/filter-available-rooms"
+import { TIME_SLOTS, getEndTimeOptions } from "../model/time-slots"
+import { useBookingFilters } from "../model/use-booking-filters"
+import { useCreateReservation } from "../model/use-create-reservation"
 
 export function BookingTab() {
   const { filter: { date, startTime, endTime, attendees, floor, equipments }, updateFilters } = useBookingFilters()

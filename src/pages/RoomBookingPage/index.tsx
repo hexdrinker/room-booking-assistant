@@ -1,8 +1,8 @@
-import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { BookingTab } from "@/src/pages/components/booking-tab"
-import { MyReservationsTab } from "@/src/pages/components/my-reservations-tab"
-import { PropsWithChildren, Suspense } from "react"
+import { PropsWithChildren } from "react"
+
+import { BookingTab } from "./ui/booking-tab"
+import { MyReservationsTab } from "./ui/my-reservations-tab"
 
 export function RoomBookingPage() {
   return (
@@ -15,17 +15,7 @@ export function RoomBookingPage() {
         </TabsList>
 
         <TabsContent value="booking">
-          <Suspense
-            fallback={
-              <div className="space-y-6">
-                <Skeleton className="h-64 w-full rounded-xl" />
-                <Skeleton className="h-72 w-full rounded-xl" />
-                <Skeleton className="h-48 w-full rounded-xl" />
-              </div>
-            }
-          >
-            <BookingTab />
-          </Suspense>
+          <BookingTab />
         </TabsContent>
 
         <TabsContent value="my-reservations">
